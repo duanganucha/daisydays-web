@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { iso, parseISO, addDays, daysBetween, isDateKey } from '../js/date.js';
+import { iso, parseISO, addDays, daysBetween, isDateKey, calendarTarget } from '../js/date.js';
 
 test('iso() ใช้เวลาท้องถิ่น ไม่ใช่ UTC', () => {
   // เที่ยงคืนตรงตามเวลาท้องถิ่น — ถ้าแปลงเป็น UTC ในไทยจะกลายเป็นวันก่อนหน้า
@@ -82,4 +82,23 @@ test('isDateKey() รับเฉพาะรูปแบบที่ถูก',
   assert.ok(!isDateKey(''));
   assert.ok(!isDateKey(null));
   assert.ok(!isDateKey(20261007));
+});
+
+test('calendar arrows and Sunday-based week boundaries cross months and years', () => {
+  const day = '2025-01-01';
+  assert.equal(calendarTarget(day, 'ArrowLeft'), '2024-12-31');
+  assert.equal(calendarTarget('2024-12-31', 'ArrowRight'), day);
+  assert.equal(calendarTarget(day, 'ArrowUp'), '2024-12-25');
+  assert.equal(calendarTarget(day, 'ArrowDown'), '2025-01-08');
+  assert.equal(calendarTarget(day, 'Home'), '2024-12-29');
+  assert.equal(calendarTarget(day, 'End'), '2025-01-04');
+  assert.equal(calendarTarget('2024-03-10', 'ArrowRight'), '2024-03-11');
+});
+
+test('month keys clamp short months and leave activation to the button', () => {
+  assert.equal(calendarTarget('2024-01-31', 'PageDown'), '2024-02-29');
+  assert.equal(calendarTarget('2025-03-31', 'PageUp'), '2025-02-28');
+  assert.equal(calendarTarget('2025-01-31', 'PageUp'), '2024-12-31');
+  assert.equal(calendarTarget('2024-12-31', 'PageDown'), '2025-01-31');
+  for (const key of ['Tab', 'Enter', ' ']) assert.equal(calendarTarget('2024-03-01', key), null);
 });

@@ -267,7 +267,12 @@ a { color: var(--pink); }
 
 .cal-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.cal-grid [role="row"] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -280,6 +285,7 @@ a { color: var(--pink); }
 }
 
 .cal-cell {
+  width: 100%;
   aspect-ratio: 1;
   border: 2px solid transparent;
   background: none;
@@ -295,8 +301,8 @@ a { color: var(--pink); }
   animation: pop-in .36s backwards ease-out;
 }
 
-.cal-cell.blank { visibility: hidden; pointer-events: none; }
-.cal-cell:not(.blank):hover { background: var(--lav2); }
+.cal-cell:focus-visible { animation: none; }
+.cal-cell:hover { background: var(--lav2); }
 .cal-cell:active { transform: scale(.9); }
 
 /* ลำดับสีตามแอป: fertile → ovulation → predicted → period */
