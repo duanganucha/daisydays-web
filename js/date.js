@@ -36,3 +36,24 @@ export function daysBetween(a, b) {
 
 /** ตรวจรูปแบบคีย์วันที่ ใช้กรองข้อมูลที่นำเข้ามา */
 export const isDateKey = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/** วันปลายทางของปุ่มนำทางในปฏิทิน (สัปดาห์เริ่มวันอาทิตย์) */
+export function calendarTarget(day, key) {
+  switch (key) {
+    case 'ArrowLeft': return addDays(day, -1);
+    case 'ArrowRight': return addDays(day, 1);
+    case 'ArrowUp': return addDays(day, -7);
+    case 'ArrowDown': return addDays(day, 7);
+    case 'Home': return addDays(day, -parseISO(day).getDay());
+    case 'End': return addDays(day, 6 - parseISO(day).getDay());
+    case 'PageUp':
+    case 'PageDown': {
+      const date = parseISO(day);
+      const month = date.getMonth() + (key === 'PageUp' ? -1 : 1);
+      const last = new Date(date.getFullYear(), month + 1, 0, 12).getDate();
+      date.setMonth(month, Math.min(date.getDate(), last));
+      return iso(date);
+    }
+    default: return null;
+  }
+}

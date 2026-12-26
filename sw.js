@@ -9,7 +9,7 @@
  * ขึ้นเลขนี้ทุกครั้งที่แก้ไฟล์ใน ASSETS
  * ถ้าไม่ขึ้น ผู้ใช้เดิมจะยังได้ไฟล์เก่าจากแคชต่อไปเพราะกลยุทธ์เป็น cache-first
  */
-const CACHE = 'daisydays-v4';
+const CACHE = 'daisydays-v5';
 
 const ASSETS = [
   '.',

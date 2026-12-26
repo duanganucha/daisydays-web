@@ -12,8 +12,10 @@ import {
   getState, getSettings, setSettings, subscribe,
   dayOf, putLog, isEmptyLog, loggedDayCount,
   exportJSON, importJSON, replaceAllLogs, eraseAll,
-  today, addDays, daysBetween,
+  today, parseISO, addDays, daysBetween,
 } from './store.js';
+
+import { calendarTarget } from './date.js';
 
 import { engine, monthInfo, demoLogs, DEMO_CYCLE_LENGTHS } from './cycle.js';
 
@@ -57,12 +59,9 @@ const stagger = (i, step = 40, base = 0) => `animation-delay:${base + i * step}m
 
 /* ──────────────────────────────── สถานะ UI ──────────────────────────────── */
 
-const now = new Date();
-
 const ui = {
   tab: 'home',        // home | calendar | stats | me
-  month: now.getMonth(),
-  year: now.getFullYear(),
+  calendarDay: today(),
   overlay: null,      // null | { kind:'log', day } | { kind:'tips' }
   openTip: null,      // คีย์เคล็ดลับที่กางอยู่
   draft: null,        // บันทึกที่กำลังแก้ ยังไม่กดบันทึก
@@ -185,13 +184,18 @@ function viewHome() {
 function viewCalendar() {
   const cyc = engine(getState());
   const todayISO = today();
-  const { lead, days, dayISO } = monthInfo(ui.year, ui.month);
+  const selected = parseISO(ui.calendarDay);
+  const year = selected.getFullYear();
+  const month = selected.getMonth();
+  const { lead, days, dayISO } = monthInfo(year, month);
 
-  const grid = el('div', { class: 'cal-grid' },
-    ...dowHeaders().map((h) => el('div', { class: 'cal-dow' }, h)),
-    ...Array.from({ length: lead }, () => el('span', { class: 'cal-cell blank' })),
+  const grid = el('div', { class: 'cal-grid', role: 'grid', 'aria-labelledby': 'cal-title' },
+    el('div', { role: 'row' },
+      ...dowHeaders().map((h) => el('div', { class: 'cal-dow', role: 'columnheader' }, h)),
+    ),
   );
 
+  let row;
   for (let d = 1; d <= days; d++) {
     const day = dayISO(d);
     const log = dayOf(day);
@@ -205,16 +209,30 @@ function viewCalendar() {
     if (day === todayISO) cls.push('today');
     if (day > todayISO && cls.length === 1) cls.push('dim');
 
-    grid.append(el('button', {
+    if (d === 1 || (lead + d - 1) % 7 === 0) {
+      row = el('div', { role: 'row' });
+      grid.append(row);
+      if (d === 1) {
+        for (let i = 0; i < lead; i++) row.append(el('div', { role: 'gridcell' }));
+      }
+    }
+    row.append(el('div', { role: 'gridcell' }, el('button', {
       class: cls.join(' '),
+      tabindex: day === ui.calendarDay ? 0 : -1,
+      'aria-current': day === todayISO ? 'date' : null,
       dataset: { day },
       style: stagger(lead + d, 8),
       'aria-label': formatFull(day),
-      onclick: () => openOverlay({ kind: 'log', day }),
+      onkeydown: calendarKeydown,
+      onclick: () => {
+        ui.calendarDay = day;
+        openOverlay({ kind: 'log', day, fromCalendar: true });
+        $('.overlay .icon-btn').focus();
+      },
     },
       d,
       !isEmptyLog(log) && el('span', { class: 'cal-dot' }),
-    ));
+    )));
   }
 
   const legend = el('div', { class: 'legend' },
@@ -235,9 +253,9 @@ function viewCalendar() {
   return el('div', { class: 'content' },
     el('div', { class: 'page-kicker' }, t('calendarKicker')),
     el('div', { class: 'cal-head' },
-      el('div', { class: 'page-title grow' }, formatMonthYear(ui.year, ui.month)),
-      el('button', { class: 'icon-btn', 'aria-label': t('prevMonth'), onclick: () => shiftMonth(-1) }, '‹'),
-      el('button', { class: 'icon-btn', 'aria-label': t('nextMonth'), onclick: () => shiftMonth(1) }, '›'),
+      el('div', { class: 'page-title grow', id: 'cal-title' }, formatMonthYear(year, month)),
+      el('button', { class: 'icon-btn', 'aria-label': t('prevMonth'), onclick: () => shiftMonth('PageUp') }, '‹'),
+      el('button', { class: 'icon-btn', 'aria-label': t('nextMonth'), onclick: () => shiftMonth('PageDown') }, '›'),
     ),
     card({}, grid, legend),
     el('div', { style: 'height:14px' }),
@@ -250,14 +268,27 @@ function legendItem(color, label, dot = false) {
     el('i', { class: dot ? 'swatch dot' : 'swatch', style: `background:${color}` }), label);
 }
 
-function shiftMonth(delta) {
-  let m = ui.month + delta;
-  let y = ui.year;
-  if (m < 0) { m = 11; y -= 1; }
-  if (m > 11) { m = 0; y += 1; }
-  ui.month = m;
-  ui.year = y;
+function calendarKeydown(event) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const button = event.currentTarget;
+  const next = calendarTarget(button.dataset.day, event.key);
+  if (!next) return; // Tab, Enter และ Space ใช้การทำงานเดิมของปุ่ม
+  event.preventDefault();
+  ui.calendarDay = next;
+  const target = $(`.cal-cell[data-day="${next}"]`);
+  if (target) {
+    button.tabIndex = -1;
+    target.tabIndex = 0;
+    target.focus();
+  } else {
+    render(); // เดือนใหม่จะคืนโฟกัสให้วันที่เลือก
+  }
+}
+
+function shiftMonth(key) {
+  ui.calendarDay = calendarTarget(ui.calendarDay, key);
   render();
+  $(key === 'PageUp' ? '.cal-head button:first-of-type' : '.cal-head button:last-of-type').focus();
 }
 
 /* ═══════════════════════════════ สถิติ ═══════════════════════════════ */
@@ -721,10 +752,12 @@ function openOverlay(o) {
 }
 
 function closeOverlay() {
+  const fromCalendar = ui.overlay?.fromCalendar;
   ui.overlay = null;
   ui.draft = null;
   document.body.style.overflow = '';
   render();
+  if (fromCalendar) $('.cal-cell[tabindex="0"]')?.focus();
 }
 
 /* ═══════════════════════════════ Toast ═══════════════════════════════ */
@@ -745,6 +778,7 @@ function toast(msg) {
 function render() {
   const root = $('#app');
   const scroll = window.scrollY;
+  const dayFocused = document.activeElement?.matches('.cal-cell');
 
   const body =
     ui.tab === 'home' ? viewHome()
@@ -760,6 +794,7 @@ function render() {
   if (ui.overlay?.kind === 'tips') document.body.append(viewTips());
 
   if (!ui.overlay) window.scrollTo(0, scroll);
+  if (dayFocused && !ui.overlay) $('.cal-cell[tabindex="0"]')?.focus();
 }
 
 /* ═══════════════════════════════ เริ่มทำงาน ═══════════════════════════════ */
