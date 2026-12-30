@@ -120,18 +120,22 @@ export function exportJSON() {
 }
 
 /** นำเข้าไฟล์สำรอง โยน Error ถ้ารูปแบบไม่ถูก */
-export function importJSON(text) {
+export function importJSON(text, confirmReplace) {
   const raw = JSON.parse(text);
   if (!raw || typeof raw !== 'object') throw new Error('ไฟล์ไม่ถูกต้อง');
-  if (!raw.logs || typeof raw.logs !== 'object') throw new Error('ไม่พบข้อมูล Daisy Days ในไฟล์นี้');
+  if (!raw.logs || typeof raw.logs !== 'object' || Array.isArray(raw.logs)) throw new Error('ไม่พบข้อมูล Daisy Days ในไฟล์นี้');
 
   const next = {};
   for (const [day, log] of Object.entries(raw.logs)) {
     if (isDateKey(day)) next[day] = normalizeLog(log);
   }
+  const incoming = Object.keys(next).length;
+  if (!incoming && Object.keys(raw.logs).length) throw new Error('ไฟล์ไม่ถูกต้อง');
+  if (confirmReplace && !confirmReplace(incoming, loggedDayCount())) return false;
   logs = next;
   settings = { ...DEFAULT_SETTINGS, ...(raw.settings || {}) };
   commit();
+  return true;
 }
 
 /** แทนที่บันทึกทั้งหมด (ใช้กับข้อมูลตัวอย่าง) */

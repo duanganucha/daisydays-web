@@ -393,13 +393,16 @@ function viewMe() {
       const file = e.target.files[0];
       if (!file) return;
       try {
-        importJSON(await file.text());
+        const imported = importJSON(await file.text(), (incoming, current) =>
+          confirm(t('confirmImport', { incoming, current })));
+        if (!imported) return;
         applyLocale();
         toast(t('importDone'));
       } catch (err) {
         toast(t('importFailed', { msg: err.message }));
+      } finally {
+        e.target.value = '';
       }
-      e.target.value = '';
       render();
     },
   });

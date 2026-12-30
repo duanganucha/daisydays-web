@@ -164,6 +164,7 @@ export default {
     exportDone: 'Backup exported',
     importTitle: 'Import a backup',
     importSub: 'Restore from a file you exported',
+    confirmImport: 'Days in backup: {incoming}. Days currently saved: {current}. Replace all logs and settings?',
     importDone: 'Data imported 🌼',
     importFailed: 'Import failed: {msg}',
     privacyNote: 'All data stays on this device. Nothing is ever sent to a server.',
