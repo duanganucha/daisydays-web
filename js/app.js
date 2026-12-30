@@ -19,7 +19,7 @@ import { engine, monthInfo, demoLogs, DEMO_CYCLE_LENGTHS } from './cycle.js';
 
 import {
   PHASES, SYMPTOMS, symptomOf, SYMPTOMS_OFF_CHART,
-  ENERGY_MAX, LIMITS, PATTERN_MIN_DAYS,
+  ENERGY_MAX, LIMITS, PATTERN_MIN_DAYS, greetingKeyFor,
 } from './data.js';
 
 import {
@@ -106,7 +106,7 @@ function viewHome() {
   const log = dayOf(day);
 
   const hour = new Date().getHours();
-  const greet = hour < 12 ? t('greetMorning') : hour < 17 ? t('greetAfternoon') : t('greetEvening');
+  const greet = t(greetingKeyFor(hour));
 
   const hero = el('div', { class: 'hero' },
     el('div', { class: 'hero-top' },

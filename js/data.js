@@ -60,3 +60,9 @@ export const PATTERN_MIN_DAYS = 10;
 /** ช่องในตารางจะเชื่อได้เมื่อช่วงนั้นมีข้อมูลกี่วัน และความถี่กี่ % */
 export const PATTERN_MIN_PHASE_DAYS = 3;
 export const PATTERN_MIN_PCT = 20;
+
+export function greetingKeyFor(hour) {
+  if (hour < 12) return 'greetMorning';
+  if (hour < 17) return 'greetAfternoon';
+  return 'greetEvening';
+}
